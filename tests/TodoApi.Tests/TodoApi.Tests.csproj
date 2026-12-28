@@ -3,6 +3,10 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <EnableNUnitRunner>true</EnableNUnitRunner>
+    <!-- Tests running in parallel allocate a lot. Server GC collects the garbage on all cores. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <!-- The process lives for seconds, so better optimized code would not pay back the cost of profiling it. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>

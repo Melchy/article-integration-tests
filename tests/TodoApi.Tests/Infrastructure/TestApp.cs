@@ -20,7 +20,7 @@ public sealed class TestApp : IAsyncDisposable
     public static async Task<TestApp> Create()
     {
         var database = await TestDatabasePool.Rent();
-        var factory = new TodoApiFactory(database.ConnectionString, TestContext.Out);
+        var factory = new TodoApiFactory(database.ConnectionString, TestLog.OfCurrentTest);
         return new TestApp(database, factory);
     }
 

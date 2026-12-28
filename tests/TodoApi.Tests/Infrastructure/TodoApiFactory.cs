@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace TodoApi.Tests.Infrastructure;
 
-public sealed class TodoApiFactory(string connectionString, TextWriter testOutput) : WebApplicationFactory<Program>
+public sealed class TodoApiFactory(string connectionString, TestLog testLog) : WebApplicationFactory<Program>
 {
     public NotificationSenderMock Notifications { get; } = new();
 
@@ -17,7 +17,7 @@ public sealed class TodoApiFactory(string connectionString, TextWriter testOutpu
         builder.ConfigureLogging(logging =>
         {
             logging.ClearProviders();
-            logging.AddProvider(new TestOutputLoggerProvider(testOutput));
+            logging.AddProvider(new TestLoggerProvider(testLog));
         });
     }
 }

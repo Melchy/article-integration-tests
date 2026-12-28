@@ -2,16 +2,16 @@ using Microsoft.Extensions.Logging;
 
 namespace TodoApi.Tests.Infrastructure;
 
-// Writes everything the application logs to the output of the test.
-public sealed class TestOutputLoggerProvider(TextWriter testOutput) : ILoggerProvider
+// Writes everything the application logs to the log of the test.
+public sealed class TestLoggerProvider(TestLog testLog) : ILoggerProvider
 {
-    public ILogger CreateLogger(string categoryName) => new Logger(categoryName, testOutput);
+    public ILogger CreateLogger(string categoryName) => new Logger(categoryName, testLog);
 
     public void Dispose()
     {
     }
 
-    private sealed class Logger(string categoryName, TextWriter testOutput) : ILogger
+    private sealed class Logger(string categoryName, TestLog testLog) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
@@ -25,7 +25,7 @@ public sealed class TestOutputLoggerProvider(TextWriter testOutput) : ILoggerPro
             Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
-            testOutput.WriteLine($"{logLevel} {categoryName}: {formatter(state, exception)} {exception}");
+            testLog.Add($"{logLevel} {categoryName}: {formatter(state, exception)} {exception}");
         }
     }
 }
