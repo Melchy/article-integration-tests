@@ -1,19 +1,25 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TodoApi.Data;
 
-namespace TodoApi.Controllers;
+namespace TodoApi.Endpoints;
 
-[ApiController]
-[Route("api/items/{itemId:guid}/comments")]
-public sealed class CommentsController(TodoDbContext dbContext, TimeProvider timeProvider) : ControllerBase
+public static class CommentsEndpoints
 {
-    [HttpPost]
-    public async Task<ActionResult<CommentResponse>> Add(Guid itemId, AddCommentRequest request)
+    public static void MapComments(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapPost("/api/items/{itemId:guid}/comments", Add);
+        endpoints.MapGet("/api/items/{itemId:guid}/comments", GetAll);
+    }
+
+    private static async Task<IResult> Add(
+        Guid itemId,
+        AddCommentRequest request,
+        TodoDbContext dbContext,
+        TimeProvider timeProvider)
     {
         if (!await dbContext.Items.AnyAsync(i => i.Id == itemId))
         {
-            return NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         var comment = new Comment
@@ -26,23 +32,23 @@ public sealed class CommentsController(TodoDbContext dbContext, TimeProvider tim
         dbContext.Comments.Add(comment);
         await dbContext.SaveChangesAsync();
 
-        return Created(
+        return Results.Created(
             $"/api/items/{itemId}/comments",
             new CommentResponse(comment.Id, comment.Author, comment.Text, comment.CreatedAt));
     }
 
-    [HttpGet]
-    public async Task<ActionResult<CommentResponse[]>> GetAll(Guid itemId)
+    private static async Task<IResult> GetAll(Guid itemId, TodoDbContext dbContext)
     {
         if (!await dbContext.Items.AnyAsync(i => i.Id == itemId))
         {
-            return NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
-        return await dbContext.Comments
+        var comments = await dbContext.Comments
             .Where(c => c.ItemId == itemId)
             .OrderBy(c => c.CreatedAt)
             .Select(c => new CommentResponse(c.Id, c.Author, c.Text, c.CreatedAt))
             .ToArrayAsync();
+        return Results.Ok(comments);
     }
 }

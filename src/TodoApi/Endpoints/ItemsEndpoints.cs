@@ -1,24 +1,30 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TodoApi.Data;
 
-namespace TodoApi.Controllers;
+namespace TodoApi.Endpoints;
 
-[ApiController]
-[Route("api")]
-public sealed class ItemsController(
-    TodoDbContext dbContext,
-    TimeProvider timeProvider,
-    INotificationSender notificationSender,
-    ILogger<ItemsController> logger) : ControllerBase
+public static class ItemsEndpoints
 {
-    [HttpPost("lists/{listId:guid}/items")]
-    public async Task<ActionResult<ItemResponse>> Create(Guid listId, CreateItemRequest request)
+    public static void MapItems(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapPost("/api/lists/{listId:guid}/items", Create);
+        endpoints.MapGet("/api/items", Search);
+        endpoints.MapGet("/api/items/{itemId:guid}", Get);
+        endpoints.MapPut("/api/items/{itemId:guid}", Update);
+        endpoints.MapDelete("/api/items/{itemId:guid}", Delete);
+    }
+
+    private static async Task<IResult> Create(
+        Guid listId,
+        CreateItemRequest request,
+        TodoDbContext dbContext,
+        TimeProvider timeProvider,
+        ILogger<TodoItem> logger)
     {
         if (!await dbContext.Lists.AnyAsync(l => l.Id == listId))
         {
-            return NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         var item = new TodoItem
@@ -33,13 +39,13 @@ public sealed class ItemsController(
         await dbContext.SaveChangesAsync();
         logger.LogInformation("Created item {ItemId} in list {ListId}", item.Id, listId);
 
-        return Created(
+        return Results.Created(
             $"/api/items/{item.Id}",
             new ItemResponse(item.Id, listId, item.Title, item.Priority, item.DueDate, CompletedAt: null, Tags: [], CommentCount: 0));
     }
 
-    [HttpGet("items")]
-    public async Task<ItemResponse[]> Search(
+    private static async Task<ItemResponse[]> Search(
+        TodoDbContext dbContext,
         Guid? listId,
         bool? completed,
         Priority? priority,
@@ -90,25 +96,28 @@ public sealed class ItemsController(
         return await sortedItems.Skip((page - 1) * pageSize).Take(pageSize).SelectResponse().ToArrayAsync();
     }
 
-    [HttpGet("items/{itemId:guid}")]
-    public async Task<ActionResult<ItemResponse>> Get(Guid itemId)
+    private static async Task<IResult> Get(Guid itemId, TodoDbContext dbContext)
     {
         var item = await dbContext.Items.Where(i => i.Id == itemId).SelectResponse().SingleOrDefaultAsync();
-        return item is null ? NotFound() : item;
+        return item is null ? Results.Problem(statusCode: StatusCodes.Status404NotFound) : Results.Ok(item);
     }
 
-    [HttpPut("items/{itemId:guid}")]
-    public async Task<ActionResult> Update(Guid itemId, UpdateItemRequest request)
+    private static async Task<IResult> Update(
+        Guid itemId,
+        UpdateItemRequest request,
+        TodoDbContext dbContext,
+        TimeProvider timeProvider,
+        INotificationSender notificationSender)
     {
         var item = await dbContext.Items.FindAsync(itemId);
         if (item is null)
         {
-            return NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         if (!await dbContext.Lists.AnyAsync(l => l.Id == request.ListId))
         {
-            return Problem($"List {request.ListId} does not exist.", statusCode: StatusCodes.Status400BadRequest);
+            return Results.Problem($"List {request.ListId} does not exist.", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var isCompletedNow = request.IsCompleted && item.CompletedAt is null;
@@ -123,19 +132,18 @@ public sealed class ItemsController(
             await notificationSender.Send($"{item.Title} is done");
         }
 
-        return NoContent();
+        return Results.NoContent();
     }
 
-    [HttpDelete("items/{itemId:guid}")]
-    public async Task<ActionResult> Delete(Guid itemId)
+    private static async Task<IResult> Delete(Guid itemId, TodoDbContext dbContext, ILogger<TodoItem> logger)
     {
         var deletedItems = await dbContext.Items.Where(i => i.Id == itemId).ExecuteDeleteAsync();
         if (deletedItems == 0)
         {
-            return NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         logger.LogInformation("Deleted item {ItemId}", itemId);
-        return NoContent();
+        return Results.NoContent();
     }
 }

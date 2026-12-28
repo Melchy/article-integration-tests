@@ -32,6 +32,10 @@ shows exactly what a stage changes. `main` is the same as the last stage.
 | `stage/07-minimal-api` | Minimal API with the request delegate generator instead of MVC controllers. |
 | `stage/08-shared-host` | A pool of started hosts, each with its own database. A test rents one, its database and memory cache are cleared first. |
 
+Minimal API does not answer exactly like the controllers did. The routes, status codes and bodies the tests check are the
+same, but a query parameter which can not be parsed gets a problem details body without `errors`, names of enum values in
+the query are case-sensitive (`?priority=high` is refused) and `charset=utf-8` is missing in the content type of errors.
+
 The infrastructure of the tests is in `tests/TodoApi.Tests/Infrastructure`.
 
 ## Running the tests
