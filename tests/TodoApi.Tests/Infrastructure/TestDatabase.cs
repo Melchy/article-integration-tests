@@ -38,6 +38,10 @@ public sealed class TestDatabase(string name)
         {
             DbAdapter = DbAdapter.Postgres,
             TablesToIgnore = ["__EFMigrationsHistory"],
+
+            // TRUNCATE, the default, creates new files for every table and index, also for the empty ones. Tests write only
+            // a few rows, deleting them is faster.
+            FormatDeleteStatement = table => $"DELETE FROM {table.GetFullName('"')};",
         });
         await respawner.ResetAsync(connection);
     }
