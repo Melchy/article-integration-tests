@@ -10,7 +10,9 @@ public static class TestConnectionString
 
     // Every database has its own connection pool. Idle connections are closed soon, otherwise the pools of many databases
     // would use up max_connections of the server.
-    private const string Settings = "Connection Idle Lifetime=5;Connection Pruning Interval=1";
+    // Tests send the same commands again and again, so Npgsql prepares those it sees for the second time.
+    private const string Settings =
+        "Connection Idle Lifetime=5;Connection Pruning Interval=1;Max Auto Prepare=200;Auto Prepare Min Usages=2";
 
     public static string ForDatabase(string databaseName)
     {
