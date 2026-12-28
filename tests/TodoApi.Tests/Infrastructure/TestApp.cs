@@ -1,32 +1,31 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace TodoApi.Tests.Infrastructure;
 
-// The application under test: a database of the pool, its own host and a client calling it.
+// The application under test: a started host rented from the pool and a client calling it.
 public sealed class TestApp : IAsyncDisposable
 {
-    private readonly TestDatabase _database;
-    private readonly TodoApiFactory _factory;
+    private readonly TestHost _host;
 
-    private TestApp(TestDatabase database, TodoApiFactory factory)
+    private TestApp(TestHost host)
     {
-        _database = database;
-        _factory = factory;
-        Client = factory.CreateClient();
+        _host = host;
+        Client = host.CreateClient();
     }
 
     public HttpClient Client { get; }
 
-    public NotificationSenderMock Notifications => _factory.Notifications;
+    public NotificationSenderMock Notifications => _host.Services.GetRequiredService<NotificationSenderMock>();
 
     public static async Task<TestApp> Create()
     {
-        var database = await TestDatabasePool.Rent();
-        var factory = new TodoApiFactory(database.ConnectionString, TestLog.OfCurrentTest);
-        return new TestApp(database, factory);
+        return new TestApp(await TestHostPool.Rent());
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        await _factory.DisposeAsync();
-        TestDatabasePool.Return(_database);
+        Client.Dispose();
+        TestHostPool.Return(_host);
+        return ValueTask.CompletedTask;
     }
 }

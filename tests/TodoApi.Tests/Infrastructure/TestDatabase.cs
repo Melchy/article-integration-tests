@@ -5,32 +5,27 @@ using TodoApi.Data;
 
 namespace TodoApi.Tests.Infrastructure;
 
-// A database of the pool, used by one test at a time.
-public sealed class TestDatabase(string name)
+// Databases todotest_pool_1, todotest_pool_2, ... Each belongs to one host for its whole life. They are never dropped, so
+// the next run of the tests uses them again.
+public sealed class TestDatabase
 {
-    private bool _isMigrated;
+    private static int _lastDatabaseNumber;
 
-    public string ConnectionString { get; } = TestConnectionString.ForDatabase(name);
-
-    public async Task Prepare()
+    private TestDatabase(string name)
     {
-        if (!_isMigrated)
-        {
-            await Migrate();
-            _isMigrated = true;
-        }
-
-        await Clear();
+        ConnectionString = TestConnectionString.ForDatabase(name);
     }
 
-    private async Task Migrate()
+    public string ConnectionString { get; }
+
+    public static async Task<TestDatabase> Create()
     {
-        var options = new DbContextOptionsBuilder<TodoDbContext>().UseNpgsql(ConnectionString).Options;
-        await using var dbContext = new TodoDbContext(options);
-        await dbContext.Database.MigrateAsync();
+        var database = new TestDatabase($"todotest_pool_{Interlocked.Increment(ref _lastDatabaseNumber)}");
+        await database.Migrate();
+        return database;
     }
 
-    private async Task Clear()
+    public async Task Clear()
     {
         await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
@@ -39,10 +34,17 @@ public sealed class TestDatabase(string name)
             DbAdapter = DbAdapter.Postgres,
             TablesToIgnore = ["__EFMigrationsHistory"],
 
-            // TRUNCATE, the default, creates new files for every table and index, also for the empty ones. Tests write only
-            // a few rows, deleting them is faster.
+            // TRUNCATE, the default, creates new files for every table and index, also for the empty ones. Tests write
+            // only a few rows, deleting them is faster.
             FormatDeleteStatement = table => $"DELETE FROM {table.GetFullName('"')};",
         });
         await respawner.ResetAsync(connection);
+    }
+
+    private async Task Migrate()
+    {
+        var options = new DbContextOptionsBuilder<TodoDbContext>().UseNpgsql(ConnectionString).Options;
+        await using var dbContext = new TodoDbContext(options);
+        await dbContext.Database.MigrateAsync();
     }
 }

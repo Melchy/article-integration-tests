@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace TodoApi.Tests.Infrastructure;
 
 // Remembers the notifications instead of sending them.
-public sealed class NotificationSenderMock : INotificationSender
+public sealed class NotificationSenderMock : INotificationSender, IResettableMock
 {
     private readonly ConcurrentQueue<string> _sentTexts = new();
 
@@ -14,4 +14,6 @@ public sealed class NotificationSenderMock : INotificationSender
         _sentTexts.Enqueue(text);
         return Task.CompletedTask;
     }
+
+    public void Reset() => _sentTexts.Clear();
 }
