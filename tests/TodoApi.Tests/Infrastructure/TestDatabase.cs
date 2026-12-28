@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Respawn;
@@ -7,32 +5,22 @@ using TodoApi.Data;
 
 namespace TodoApi.Tests.Infrastructure;
 
-// Every test has its own database. It is never dropped, the next run of the test migrates and clears it.
-public sealed class TestDatabase : IDisposable
+// A database of the pool, used by one test at a time.
+public sealed class TestDatabase(string name)
 {
-    public string ConnectionString { get; } = TestConnectionString.ForDatabase(GetDatabaseName());
+    private bool _isMigrated;
 
-    public static async Task<TestDatabase> Create()
-    {
-        var database = new TestDatabase();
-        await database.Migrate();
-        await database.Clear();
-        return database;
-    }
+    public string ConnectionString { get; } = TestConnectionString.ForDatabase(name);
 
-    // No other test uses this database, so its connections are closed right away. Waiting until they are idle for long enough
-    // is not sufficient: hundreds of databases used within a few seconds exhaust max_connections.
-    public void Dispose()
+    public async Task Prepare()
     {
-        using var connection = new NpgsqlConnection(ConnectionString);
-        NpgsqlConnection.ClearPool(connection);
-    }
+        if (!_isMigrated)
+        {
+            await Migrate();
+            _isMigrated = true;
+        }
 
-    // The name of a test can be longer than the 63 characters PostgreSQL allows, its hash can not.
-    private static string GetDatabaseName()
-    {
-        var testName = Encoding.UTF8.GetBytes(TestContext.CurrentContext.Test.FullName);
-        return $"todotest_{Convert.ToHexStringLower(SHA256.HashData(testName))[..16]}";
+        await Clear();
     }
 
     private async Task Migrate()
