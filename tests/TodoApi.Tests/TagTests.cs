@@ -6,11 +6,12 @@ namespace TodoApi.Tests;
 
 public sealed class TagTests
 {
-    [TestCase("shopping", "shopping")]
-    [TestCase("Shopping", "shopping")]
-    [TestCase("  URGENT  ", "urgent")]
-    [TestCase("ČESKÝ štítek", "český štítek")]
-    [TestCase("c#", "c#")]
+    [Test]
+    [Arguments("shopping", "shopping")]
+    [Arguments("Shopping", "shopping")]
+    [Arguments("  URGENT  ", "urgent")]
+    [Arguments("ČESKÝ štítek", "český štítek")]
+    [Arguments("c#", "c#")]
     public async Task NameOfTagIsTrimmedAndLowercase(string name, string expectedName)
     {
         await using var app = await TestApp.Create();
@@ -22,9 +23,10 @@ public sealed class TagTests
         Assert.That(tags.Select(t => t.Name), Is.EqualTo(new[] { expectedName }));
     }
 
-    [TestCase("")]
-    [TestCase("   ")]
-    [TestCase(null)]
+    [Test]
+    [Arguments("")]
+    [Arguments("   ")]
+    [Arguments(null)]
     public async Task TagWithoutNameIsRefused(string? name)
     {
         await using var app = await TestApp.Create();
@@ -35,8 +37,9 @@ public sealed class TagTests
         Assert.That(await app.Get<TagResponse[]>("/api/tags"), Is.Empty);
     }
 
-    [TestCase(50, HttpStatusCode.Created)]
-    [TestCase(51, HttpStatusCode.BadRequest)]
+    [Test]
+    [Arguments(50, HttpStatusCode.Created)]
+    [Arguments(51, HttpStatusCode.BadRequest)]
     public async Task NameOfTagHasAtMostFiftyCharacters(int length, HttpStatusCode expectedStatus)
     {
         await using var app = await TestApp.Create();
@@ -46,9 +49,10 @@ public sealed class TagTests
         Assert.That(response.StatusCode, Is.EqualTo(expectedStatus));
     }
 
-    [TestCase("shopping")]
-    [TestCase("SHOPPING")]
-    [TestCase(" shopping ")]
+    [Test]
+    [Arguments("shopping")]
+    [Arguments("SHOPPING")]
+    [Arguments(" shopping ")]
     public async Task TagCanNotBeCreatedTwice(string secondName)
     {
         await using var app = await TestApp.Create();
@@ -110,10 +114,11 @@ public sealed class TagTests
         Assert.That(await app.Get<TagResponse[]>("/api/tags"), Is.Empty);
     }
 
-    [TestCase(new[] { "shopping" }, new[] { "shopping" })]
-    [TestCase(new[] { "urgent", "shopping" }, new[] { "shopping", "urgent" })]
-    [TestCase(new[] { "shopping", "shopping" }, new[] { "shopping" })]
-    [TestCase(new string[0], new string[0])]
+    [Test]
+    [Arguments(new[] { "shopping" }, new[] { "shopping" })]
+    [Arguments(new[] { "urgent", "shopping" }, new[] { "shopping", "urgent" })]
+    [Arguments(new[] { "shopping", "shopping" }, new[] { "shopping" })]
+    [Arguments(new string[0], new string[0])]
     public async Task ItemCanBeTagged(string[] tags, string[] expectedTags)
     {
         await using var app = await TestApp.Create();
@@ -129,9 +134,10 @@ public sealed class TagTests
         Assert.That(item.Tags, Is.EqualTo(expectedTags));
     }
 
-    [TestCase]
-    [TestCase("urgent")]
-    [TestCase("shopping", "urgent")]
+    [Test]
+    [Arguments]
+    [Arguments("urgent")]
+    [Arguments("shopping", "urgent")]
     public async Task NewTagsOfItemReplaceTheOldOnes(params string[] newTags)
     {
         await using var app = await TestApp.Create();

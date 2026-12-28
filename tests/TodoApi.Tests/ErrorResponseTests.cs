@@ -8,10 +8,11 @@ namespace TodoApi.Tests;
 // Every error is a problem details response, clients rely on it.
 public sealed class ErrorResponseTests
 {
-    [TestCase("/api/lists", "{ }", "Name")]
-    [TestCase("/api/lists", "{ \"name\": \" \" }", "Name")]
-    [TestCase("/api/tags", "{ }", "Name")]
-    [TestCase("/api/tags", "{ \"name\": \"a tag with a name which is longer than fifty characters\" }", "Name")]
+    [Test]
+    [Arguments("/api/lists", "{ }", "Name")]
+    [Arguments("/api/lists", "{ \"name\": \" \" }", "Name")]
+    [Arguments("/api/tags", "{ }", "Name")]
+    [Arguments("/api/tags", "{ \"name\": \"a tag with a name which is longer than fifty characters\" }", "Name")]
     public async Task ValidationErrorNamesTheInvalidProperty(string url, string json, string expectedProperty)
     {
         await using var app = await TestApp.Create();
@@ -38,9 +39,10 @@ public sealed class ErrorResponseTests
         Assert.That(invalidProperties, Is.EquivalentTo(new[] { "Author", "Text" }).IgnoreCase);
     }
 
-    [TestCase("/api/lists/9c1b8a3e-0000-0000-0000-000000000000")]
-    [TestCase("/api/items/9c1b8a3e-0000-0000-0000-000000000000")]
-    [TestCase("/api/items/9c1b8a3e-0000-0000-0000-000000000000/comments")]
+    [Test]
+    [Arguments("/api/lists/9c1b8a3e-0000-0000-0000-000000000000")]
+    [Arguments("/api/items/9c1b8a3e-0000-0000-0000-000000000000")]
+    [Arguments("/api/items/9c1b8a3e-0000-0000-0000-000000000000/comments")]
     public async Task NotFoundIsProblemDetails(string url)
     {
         await using var app = await TestApp.Create();
@@ -50,8 +52,9 @@ public sealed class ErrorResponseTests
         await ReadProblem(response, HttpStatusCode.NotFound);
     }
 
-    [TestCase("/api/lists")]
-    [TestCase("/api/tags")]
+    [Test]
+    [Arguments("/api/lists")]
+    [Arguments("/api/tags")]
     public async Task ConflictSaysWhatAlreadyExists(string url)
     {
         await using var app = await TestApp.Create();
@@ -63,9 +66,10 @@ public sealed class ErrorResponseTests
         Assert.That(problem.GetProperty("detail").GetString(), Does.Contain("'home' already exists"));
     }
 
-    [TestCase("PATCH", "/api/lists")]
-    [TestCase("DELETE", "/api/items")]
-    [TestCase("PUT", "/api/tags")]
+    [Test]
+    [Arguments("PATCH", "/api/lists")]
+    [Arguments("DELETE", "/api/items")]
+    [Arguments("PUT", "/api/tags")]
     public async Task UnsupportedMethodIsRefused(string method, string url)
     {
         await using var app = await TestApp.Create();

@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <EnableNUnitRunner>true</EnableNUnitRunner>
     <!-- Tests running in parallel allocate a lot. Server GC collects the garbage on all cores. -->
     <ServerGarbageCollection>true</ServerGarbageCollection>
     <!-- The process lives for seconds, so better optimized code would not pay back the cost of profiling it. -->
@@ -12,8 +11,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
     <PackageReference Include="NUnit" Version="5.0.0" />
-    <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
     <PackageReference Include="Respawn" Version="7.0.0" />
+    <PackageReference Include="TUnit.Engine" Version="1.91.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,7 +20,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="NUnit.Framework" />
+    <!-- Only the assertions of NUnit are used, so the bodies of the tests are the same as with NUnit. -->
+    <Using Include="NUnit.Framework.Assert" Alias="Assert" />
+    <Using Include="NUnit.Framework.Is" Alias="Is" />
+    <Using Include="NUnit.Framework.Has" Alias="Has" />
+    <Using Include="NUnit.Framework.Does" Alias="Does" />
+    <Using Include="TUnit.Core" />
   </ItemGroup>
 
 </Project>

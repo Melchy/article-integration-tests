@@ -6,12 +6,13 @@ namespace TodoApi.Tests;
 
 public sealed class ListTests
 {
-    [TestCase("Home", null)]
-    [TestCase("Work", "Everything for the office")]
-    [TestCase("Příliš žluťoučký kůň", "Úpěl ďábelské ódy")]
-    [TestCase("買い物", "牛乳と卵")]
-    [TestCase("It's \"quoted\" \\ and <b>bold</b>", "'; DROP TABLE \"Lists\"; --")]
-    [TestCase("x", "")]
+    [Test]
+    [Arguments("Home", null)]
+    [Arguments("Work", "Everything for the office")]
+    [Arguments("Příliš žluťoučký kůň", "Úpěl ďábelské ódy")]
+    [Arguments("買い物", "牛乳と卵")]
+    [Arguments("It's \"quoted\" \\ and <b>bold</b>", "'; DROP TABLE \"Lists\"; --")]
+    [Arguments("x", "")]
     public async Task CreatedListCanBeRead(string name, string? description)
     {
         await using var app = await TestApp.Create();
@@ -23,9 +24,10 @@ public sealed class ListTests
         Assert.That(list, Is.EqualTo(new ListResponse(list.Id, name, description, ItemCount: 0, CompletedItemCount: 0)));
     }
 
-    [TestCase("")]
-    [TestCase("   ")]
-    [TestCase(null)]
+    [Test]
+    [Arguments("")]
+    [Arguments("   ")]
+    [Arguments(null)]
     public async Task ListWithoutNameIsRefused(string? name)
     {
         await using var app = await TestApp.Create();
@@ -36,9 +38,10 @@ public sealed class ListTests
         Assert.That(await app.Get<ListResponse[]>("/api/lists"), Is.Empty);
     }
 
-    [TestCase(100, HttpStatusCode.Created)]
-    [TestCase(101, HttpStatusCode.BadRequest)]
-    [TestCase(5000, HttpStatusCode.BadRequest)]
+    [Test]
+    [Arguments(100, HttpStatusCode.Created)]
+    [Arguments(101, HttpStatusCode.BadRequest)]
+    [Arguments(5000, HttpStatusCode.BadRequest)]
     public async Task NameOfListHasAtMostHundredCharacters(int length, HttpStatusCode expectedStatus)
     {
         await using var app = await TestApp.Create();
@@ -48,8 +51,9 @@ public sealed class ListTests
         Assert.That(response.StatusCode, Is.EqualTo(expectedStatus));
     }
 
-    [TestCase(500, HttpStatusCode.Created)]
-    [TestCase(501, HttpStatusCode.BadRequest)]
+    [Test]
+    [Arguments(500, HttpStatusCode.Created)]
+    [Arguments(501, HttpStatusCode.BadRequest)]
     public async Task DescriptionOfListHasAtMostFiveHundredCharacters(int length, HttpStatusCode expectedStatus)
     {
         await using var app = await TestApp.Create();
@@ -116,11 +120,12 @@ public sealed class ListTests
         Assert.That(lists.Select(l => l.Name), Is.EqualTo(new[] { "Work", "Home", "Garden" }));
     }
 
-    [TestCase("home", new[] { "Home", "Home office" })]
-    [TestCase("OFFICE", new[] { "Home office", "Office" })]
-    [TestCase("e o", new[] { "Home office" })]
-    [TestCase("garden", new string[0])]
-    [TestCase("", new[] { "Home", "Home office", "Office" })]
+    [Test]
+    [Arguments("home", new[] { "Home", "Home office" })]
+    [Arguments("OFFICE", new[] { "Home office", "Office" })]
+    [Arguments("e o", new[] { "Home office" })]
+    [Arguments("garden", new string[0])]
+    [Arguments("", new[] { "Home", "Home office", "Office" })]
     public async Task ListsCanBeSearchedByPartOfTheirName(string search, string[] expectedLists)
     {
         await using var app = await TestApp.Create();
@@ -133,10 +138,11 @@ public sealed class ListTests
         Assert.That(lists.Select(l => l.Name), Is.EqualTo(expectedLists));
     }
 
-    [TestCase(0, 0)]
-    [TestCase(1, 0)]
-    [TestCase(1, 1)]
-    [TestCase(3, 2)]
+    [Test]
+    [Arguments(0, 0)]
+    [Arguments(1, 0)]
+    [Arguments(1, 1)]
+    [Arguments(3, 2)]
     public async Task ListKnowsHowManyItemsItHasAndHowManyAreCompleted(int itemCount, int completedCount)
     {
         await using var app = await TestApp.Create();
@@ -171,9 +177,10 @@ public sealed class ListTests
         Assert.That(lists.Select(l => l.ItemCount), Is.EqualTo(new[] { 1, 2 }));
     }
 
-    [TestCase("Household", "Home", null)]
-    [TestCase("Home", "Home", "Only the description changes")]
-    [TestCase("HOME", "Home", null)]
+    [Test]
+    [Arguments("Household", "Home", null)]
+    [Arguments("Home", "Home", "Only the description changes")]
+    [Arguments("HOME", "Home", null)]
     public async Task ListCanBeChanged(string newName, string oldName, string? newDescription)
     {
         await using var app = await TestApp.Create();
@@ -285,9 +292,10 @@ public sealed class ListTests
         Assert.That(changedList.CompletedItemCount, Is.Zero);
     }
 
-    [TestCase("GET")]
-    [TestCase("PUT")]
-    [TestCase("DELETE")]
+    [Test]
+    [Arguments("GET")]
+    [Arguments("PUT")]
+    [Arguments("DELETE")]
     public async Task UnknownListIsNotFound(string method)
     {
         await using var app = await TestApp.Create();

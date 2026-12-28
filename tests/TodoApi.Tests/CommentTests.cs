@@ -6,10 +6,11 @@ namespace TodoApi.Tests;
 
 public sealed class CommentTests
 {
-    [TestCase("Alice", "Done tomorrow")]
-    [TestCase("Bob", "Two\nlines")]
-    [TestCase("Žofie", "Hotovo 👍")]
-    [TestCase("O'Brien", "'quoted' \"text\"")]
+    [Test]
+    [Arguments("Alice", "Done tomorrow")]
+    [Arguments("Bob", "Two\nlines")]
+    [Arguments("Žofie", "Hotovo 👍")]
+    [Arguments("O'Brien", "'quoted' \"text\"")]
     public async Task AddedCommentCanBeRead(string author, string text)
     {
         await using var app = await TestApp.Create();
@@ -65,8 +66,9 @@ public sealed class CommentTests
         Assert.That(comments.Select(c => c.Text), Is.EqualTo(new[] { "Two liters" }));
     }
 
-    [TestCase(1)]
-    [TestCase(3)]
+    [Test]
+    [Arguments(1)]
+    [Arguments(3)]
     public async Task ItemKnowsHowManyCommentsItHas(int commentCount)
     {
         await using var app = await TestApp.Create();
@@ -82,11 +84,12 @@ public sealed class CommentTests
         Assert.That(items.Single().CommentCount, Is.EqualTo(commentCount));
     }
 
-    [TestCase("", "Done tomorrow")]
-    [TestCase("Alice", "")]
-    [TestCase("Alice", "   ")]
-    [TestCase(null, "Done tomorrow")]
-    [TestCase("Alice", null)]
+    [Test]
+    [Arguments("", "Done tomorrow")]
+    [Arguments("Alice", "")]
+    [Arguments("Alice", "   ")]
+    [Arguments(null, "Done tomorrow")]
+    [Arguments("Alice", null)]
     public async Task CommentWithoutAuthorOrTextIsRefused(string? author, string? text)
     {
         await using var app = await TestApp.Create();
@@ -99,9 +102,10 @@ public sealed class CommentTests
         Assert.That(await app.Get<CommentResponse[]>($"/api/items/{item.Id}/comments"), Is.Empty);
     }
 
-    [TestCase(100, 2000, HttpStatusCode.Created)]
-    [TestCase(101, 2000, HttpStatusCode.BadRequest)]
-    [TestCase(100, 2001, HttpStatusCode.BadRequest)]
+    [Test]
+    [Arguments(100, 2000, HttpStatusCode.Created)]
+    [Arguments(101, 2000, HttpStatusCode.BadRequest)]
+    [Arguments(100, 2001, HttpStatusCode.BadRequest)]
     public async Task LengthOfCommentIsLimited(int authorLength, int textLength, HttpStatusCode expectedStatus)
     {
         await using var app = await TestApp.Create();

@@ -17,8 +17,9 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(new[] { "Buy milk", "Fix the door", "Send invoice", "Buy laptop" }));
     }
 
-    [TestCase("Home", new[] { "Buy milk", "Fix the door" })]
-    [TestCase("Work", new[] { "Send invoice", "Buy laptop" })]
+    [Test]
+    [Arguments("Home", new[] { "Buy milk", "Fix the door" })]
+    [Arguments("Work", new[] { "Send invoice", "Buy laptop" })]
     public async Task ItemsCanBeFilteredByList(string listName, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -39,13 +40,14 @@ public sealed class ItemSearchTests
         Assert.That(await app.Get<ItemResponse[]>($"/api/items?listId={Guid.NewGuid()}"), Is.Empty);
     }
 
-    [TestCase("milk", new[] { "Buy milk" })]
-    [TestCase("buy", new[] { "Buy milk", "Buy laptop" })]
-    [TestCase("THE", new[] { "Fix the door" })]
-    [TestCase("i", new[] { "Buy milk", "Fix the door", "Send invoice" })]
-    [TestCase("dentist", new string[0])]
-    [TestCase("%", new string[0])]
-    [TestCase("_", new string[0])]
+    [Test]
+    [Arguments("milk", new[] { "Buy milk" })]
+    [Arguments("buy", new[] { "Buy milk", "Buy laptop" })]
+    [Arguments("THE", new[] { "Fix the door" })]
+    [Arguments("i", new[] { "Buy milk", "Fix the door", "Send invoice" })]
+    [Arguments("dentist", new string[0])]
+    [Arguments("%", new string[0])]
+    [Arguments("_", new string[0])]
     public async Task ItemsCanBeSearchedByPartOfTheirTitle(string search, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -56,9 +58,10 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(expectedItems));
     }
 
-    [TestCase(Priority.Low, new[] { "Fix the door" })]
-    [TestCase(Priority.Normal, new[] { "Buy milk", "Buy laptop" })]
-    [TestCase(Priority.High, new[] { "Send invoice" })]
+    [Test]
+    [Arguments(Priority.Low, new[] { "Fix the door" })]
+    [Arguments(Priority.Normal, new[] { "Buy milk", "Buy laptop" })]
+    [Arguments(Priority.High, new[] { "Send invoice" })]
     public async Task ItemsCanBeFilteredByPriority(Priority priority, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -69,8 +72,9 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(expectedItems));
     }
 
-    [TestCase(true, new[] { "Buy milk" })]
-    [TestCase(false, new[] { "Buy bread", "Buy butter" })]
+    [Test]
+    [Arguments(true, new[] { "Buy milk" })]
+    [Arguments(false, new[] { "Buy bread", "Buy butter" })]
     public async Task ItemsCanBeFilteredByTheirCompletion(bool completed, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -85,10 +89,11 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(expectedItems));
     }
 
-    [TestCase("shopping", new[] { "Buy milk", "Buy laptop" })]
-    [TestCase("expensive", new[] { "Buy laptop" })]
-    [TestCase("unused", new string[0])]
-    [TestCase("unknown", new string[0])]
+    [Test]
+    [Arguments("shopping", new[] { "Buy milk", "Buy laptop" })]
+    [Arguments("expensive", new[] { "Buy laptop" })]
+    [Arguments("unused", new string[0])]
+    [Arguments("unknown", new string[0])]
     public async Task ItemsCanBeFilteredByTag(string tag, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -107,11 +112,12 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(expectedItems));
     }
 
-    [TestCase("2030-01-01", new string[0])]
-    [TestCase("2030-01-02", new[] { "First" })]
-    [TestCase("2030-01-10", new[] { "First" })]
-    [TestCase("2030-01-11", new[] { "First", "Second" })]
-    [TestCase("2099-12-31", new[] { "First", "Second" })]
+    [Test]
+    [Arguments("2030-01-01", new string[0])]
+    [Arguments("2030-01-02", new[] { "First" })]
+    [Arguments("2030-01-10", new[] { "First" })]
+    [Arguments("2030-01-11", new[] { "First", "Second" })]
+    [Arguments("2099-12-31", new[] { "First", "Second" })]
     public async Task OnlyItemsDueBeforeTheDayAreFound(string dueBefore, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -125,10 +131,11 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(expectedItems));
     }
 
-    [TestCase("search=buy&priority=Normal", new[] { "Buy milk", "Buy laptop" })]
-    [TestCase("search=buy&priority=High", new string[0])]
-    [TestCase("search=door&completed=false", new[] { "Fix the door" })]
-    [TestCase("priority=Normal&dueBefore=2030-06-01", new[] { "Buy milk" })]
+    [Test]
+    [Arguments("search=buy&priority=Normal", new[] { "Buy milk", "Buy laptop" })]
+    [Arguments("search=buy&priority=High", new string[0])]
+    [Arguments("search=door&completed=false", new[] { "Fix the door" })]
+    [Arguments("priority=Normal&dueBefore=2030-06-01", new[] { "Buy milk" })]
     public async Task FiltersCanBeCombined(string query, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -139,9 +146,10 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(expectedItems));
     }
 
-    [TestCase(ItemSort.Created, new[] { "Buy milk", "Fix the door", "Send invoice", "Buy laptop" })]
-    [TestCase(ItemSort.Priority, new[] { "Send invoice", "Buy milk", "Buy laptop", "Fix the door" })]
-    [TestCase(ItemSort.DueDate, new[] { "Send invoice", "Buy milk", "Buy laptop", "Fix the door" })]
+    [Test]
+    [Arguments(ItemSort.Created, new[] { "Buy milk", "Fix the door", "Send invoice", "Buy laptop" })]
+    [Arguments(ItemSort.Priority, new[] { "Send invoice", "Buy milk", "Buy laptop", "Fix the door" })]
+    [Arguments(ItemSort.DueDate, new[] { "Send invoice", "Buy milk", "Buy laptop", "Fix the door" })]
     public async Task ItemsCanBeSorted(ItemSort sort, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -152,11 +160,12 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(expectedItems));
     }
 
-    [TestCase(1, 2, new[] { "Item 1", "Item 2" })]
-    [TestCase(2, 2, new[] { "Item 3", "Item 4" })]
-    [TestCase(3, 2, new[] { "Item 5" })]
-    [TestCase(4, 2, new string[0])]
-    [TestCase(1, 100, new[] { "Item 1", "Item 2", "Item 3", "Item 4", "Item 5" })]
+    [Test]
+    [Arguments(1, 2, new[] { "Item 1", "Item 2" })]
+    [Arguments(2, 2, new[] { "Item 3", "Item 4" })]
+    [Arguments(3, 2, new[] { "Item 5" })]
+    [Arguments(4, 2, new string[0])]
+    [Arguments(1, 100, new[] { "Item 1", "Item 2", "Item 3", "Item 4", "Item 5" })]
     public async Task ItemsAreReturnedInPages(int page, int pageSize, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -171,8 +180,9 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.Title), Is.EqualTo(expectedItems));
     }
 
-    [TestCase(1, new[] { "Send invoice", "Buy milk" })]
-    [TestCase(2, new[] { "Buy laptop", "Fix the door" })]
+    [Test]
+    [Arguments(1, new[] { "Send invoice", "Buy milk" })]
+    [Arguments(2, new[] { "Buy laptop", "Fix the door" })]
     public async Task PagesKeepTheRequestedOrder(int page, string[] expectedItems)
     {
         await using var app = await TestApp.Create();
@@ -213,16 +223,17 @@ public sealed class ItemSearchTests
         Assert.That(items.Select(i => i.CommentCount), Is.EqualTo(new[] { 1, 0 }));
     }
 
-    [TestCase("page=0")]
-    [TestCase("page=-1")]
-    [TestCase("pageSize=0")]
-    [TestCase("pageSize=101")]
-    [TestCase("page=first")]
-    [TestCase("priority=Urgent")]
-    [TestCase("completed=maybe")]
-    [TestCase("listId=1")]
-    [TestCase("dueBefore=tomorrow")]
-    [TestCase("sort=Color")]
+    [Test]
+    [Arguments("page=0")]
+    [Arguments("page=-1")]
+    [Arguments("pageSize=0")]
+    [Arguments("pageSize=101")]
+    [Arguments("page=first")]
+    [Arguments("priority=Urgent")]
+    [Arguments("completed=maybe")]
+    [Arguments("listId=1")]
+    [Arguments("dueBefore=tomorrow")]
+    [Arguments("sort=Color")]
     public async Task InvalidFilterIsRefused(string query)
     {
         await using var app = await TestApp.Create();

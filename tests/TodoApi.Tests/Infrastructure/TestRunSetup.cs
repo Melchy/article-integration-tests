@@ -1,12 +1,9 @@
-using TodoApi.Tests.Infrastructure;
+namespace TodoApi.Tests.Infrastructure;
 
-namespace TodoApi.Tests;
-
-[SetUpFixture]
-public sealed class TestRunSetup
+public static class TestRunSetup
 {
-    [OneTimeTearDown]
-    public async Task DisposeHosts()
+    [After(HookType.Assembly)]
+    public static async Task DisposeHosts()
     {
         await TestHostPool.DisposeHosts();
     }

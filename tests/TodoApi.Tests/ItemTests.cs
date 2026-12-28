@@ -7,11 +7,12 @@ namespace TodoApi.Tests;
 
 public sealed class ItemTests
 {
-    [TestCase("Buy milk", Priority.Normal, null)]
-    [TestCase("Pay rent", Priority.High, "2030-01-31")]
-    [TestCase("Read a book", Priority.Low, "2024-02-29")]
-    [TestCase("Koupit rohlíky 🥐", Priority.Low, null)]
-    [TestCase("100 % \"done\" \\ <script>", Priority.High, null)]
+    [Test]
+    [Arguments("Buy milk", Priority.Normal, null)]
+    [Arguments("Pay rent", Priority.High, "2030-01-31")]
+    [Arguments("Read a book", Priority.Low, "2024-02-29")]
+    [Arguments("Koupit rohlíky 🥐", Priority.Low, null)]
+    [Arguments("100 % \"done\" \\ <script>", Priority.High, null)]
     public async Task CreatedItemCanBeRead(string title, Priority priority, string? dueDateText)
     {
         await using var app = await TestApp.Create();
@@ -56,9 +57,10 @@ public sealed class ItemTests
         Assert.That(item.Priority, Is.EqualTo(Priority.Normal));
     }
 
-    [TestCase("")]
-    [TestCase("  ")]
-    [TestCase(null)]
+    [Test]
+    [Arguments("")]
+    [Arguments("  ")]
+    [Arguments(null)]
     public async Task ItemWithoutTitleIsRefused(string? title)
     {
         await using var app = await TestApp.Create();
@@ -70,8 +72,9 @@ public sealed class ItemTests
         Assert.That(await app.Get<ItemResponse[]>("/api/items"), Is.Empty);
     }
 
-    [TestCase(200, HttpStatusCode.Created)]
-    [TestCase(201, HttpStatusCode.BadRequest)]
+    [Test]
+    [Arguments(200, HttpStatusCode.Created)]
+    [Arguments(201, HttpStatusCode.BadRequest)]
     public async Task TitleOfItemHasAtMostTwoHundredCharacters(int length, HttpStatusCode expectedStatus)
     {
         await using var app = await TestApp.Create();
@@ -84,11 +87,12 @@ public sealed class ItemTests
         Assert.That(response.StatusCode, Is.EqualTo(expectedStatus));
     }
 
-    [TestCase("{ \"title\": \"Buy milk\", \"priority\": \"Urgent\" }")]
-    [TestCase("{ \"title\": \"Buy milk\", \"dueDate\": \"tomorrow\" }")]
-    [TestCase("{ \"title\": \"Buy milk\", \"dueDate\": \"2025-02-29\" }")]
-    [TestCase("{ \"title\": 42 }")]
-    [TestCase("[]")]
+    [Test]
+    [Arguments("{ \"title\": \"Buy milk\", \"priority\": \"Urgent\" }")]
+    [Arguments("{ \"title\": \"Buy milk\", \"dueDate\": \"tomorrow\" }")]
+    [Arguments("{ \"title\": \"Buy milk\", \"dueDate\": \"2025-02-29\" }")]
+    [Arguments("{ \"title\": 42 }")]
+    [Arguments("[]")]
     public async Task ItemWithInvalidValuesIsRefused(string json)
     {
         await using var app = await TestApp.Create();
@@ -123,10 +127,11 @@ public sealed class ItemTests
         Assert.That(await app.Get<ItemResponse[]>("/api/items"), Has.Length.EqualTo(2));
     }
 
-    [TestCase("Buy two milks", Priority.Normal, "2030-05-01")]
-    [TestCase("Buy milk", Priority.High, "2030-05-01")]
-    [TestCase("Buy milk", Priority.Low, "2030-05-02")]
-    [TestCase("Buy milk", Priority.Normal, null)]
+    [Test]
+    [Arguments("Buy two milks", Priority.Normal, "2030-05-01")]
+    [Arguments("Buy milk", Priority.High, "2030-05-01")]
+    [Arguments("Buy milk", Priority.Low, "2030-05-02")]
+    [Arguments("Buy milk", Priority.Normal, null)]
     public async Task ItemCanBeChanged(string title, Priority priority, string? dueDateText)
     {
         await using var app = await TestApp.Create();
@@ -254,8 +259,9 @@ public sealed class ItemTests
         Assert.That((await app.Get<ItemResponse>($"/api/items/{item.Id}")).ListId, Is.EqualTo(list.Id));
     }
 
-    [TestCase("")]
-    [TestCase(null)]
+    [Test]
+    [Arguments("")]
+    [Arguments(null)]
     public async Task TitleOfItemCanNotBeRemoved(string? title)
     {
         await using var app = await TestApp.Create();
@@ -342,12 +348,13 @@ public sealed class ItemTests
         Assert.That(await app.Get<TagResponse[]>("/api/tags"), Has.Length.EqualTo(1));
     }
 
-    [TestCase("GET", "")]
-    [TestCase("PUT", "")]
-    [TestCase("DELETE", "")]
-    [TestCase("PUT", "/tags")]
-    [TestCase("GET", "/comments")]
-    [TestCase("POST", "/comments")]
+    [Test]
+    [Arguments("GET", "")]
+    [Arguments("PUT", "")]
+    [Arguments("DELETE", "")]
+    [Arguments("PUT", "/tags")]
+    [Arguments("GET", "/comments")]
+    [Arguments("POST", "/comments")]
     public async Task UnknownItemIsNotFound(string method, string path)
     {
         await using var app = await TestApp.Create();
