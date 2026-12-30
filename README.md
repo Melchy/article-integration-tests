@@ -25,12 +25,13 @@ shows exactly what a stage changes. `main` is the same as the last stage.
 | `stage/00-baseline` | Tests run one after another. Each creates and migrates its own database, starts its own host (`WebApplicationFactory`) and drops the database at the end. |
 | `stage/01-parallel` | Tests run in parallel, also tests of the same class. |
 | `stage/02-respawn` | Each test has a database which is never dropped. Respawn clears it before the test. |
-| `stage/03-database-pool` | Only as many databases as tests running at once. Each is migrated once per run. Two runs at the same time would use the same databases, so run the tests only once at a time. |
+| `stage/03-database-pool` | Only as many databases as tests running at once. Each is migrated once per run. Two runs at the same time would use the same databases, so run the tests only once at a time (until `stage/09-database-lock`). |
 | `stage/04-delete` | Respawn clears the tables by `DELETE` instead of `TRUNCATE`. |
 | `stage/05-database-tweaks` | Npgsql prepares repeated SQL commands automatically. |
 | `stage/06-dotnet-tweaks` | Server GC, no dynamic PGO, no watching of configuration files, `DbContextOptions` as a singleton, logs written only for failed tests. |
 | `stage/07-minimal-api` | Minimal API with the request delegate generator instead of MVC controllers. |
 | `stage/08-shared-host` | A pool of started hosts, each with its own database. A test rents one, its database and memory cache are cleared first. |
+| `stage/09-database-lock` | A test run locks the databases it uses, so the tests can run in several git worktrees at once. |
 
 Minimal API does not answer exactly like the controllers did. The routes, status codes and bodies the tests check are the
 same, but a query parameter which can not be parsed gets a problem details body without `errors`, names of enum values in
@@ -47,6 +48,19 @@ server set the environment variable `TestConnectionString`, for example
 ```bash
 dotnet test
 ```
+
+## Running the tests in several worktrees at once
+
+A test run locks every database it uses by an advisory lock of PostgreSQL (`TestDatabaseLock`) and skips those locked by
+another run. A database with a migration of another branch is created again.
+
+```bash
+./run-in-worktrees.sh                          # creates 3 worktrees next to the repository and runs the tests in all of them at once
+./run-in-worktrees.sh 2 stage/08-shared-host   # the same without the locks, many tests fail
+```
+
+A run opens about one connection per core and PostgreSQL allows 100 by default. If tests fail with
+`too many clients already`, increase `max_connections`.
 
 ## Measuring
 

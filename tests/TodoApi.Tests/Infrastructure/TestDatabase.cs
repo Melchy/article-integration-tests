@@ -5,12 +5,10 @@ using TodoApi.Data;
 
 namespace TodoApi.Tests.Infrastructure;
 
-// Databases todotest_pool_1, todotest_pool_2, ... Each belongs to one host for its whole life. They are never dropped, so
-// the next run of the tests uses them again.
+// Databases todotest_1, todotest_2, ... Each is locked for this test run (see TestDatabaseLock) and belongs to one host for
+// its whole life. They are kept, so the next run of the tests uses them again.
 public sealed class TestDatabase
 {
-    private static int _lastDatabaseNumber;
-
     private TestDatabase(string name)
     {
         ConnectionString = TestConnectionString.ForDatabase(name);
@@ -20,7 +18,7 @@ public sealed class TestDatabase
 
     public static async Task<TestDatabase> Create()
     {
-        var database = new TestDatabase($"todotest_pool_{Interlocked.Increment(ref _lastDatabaseNumber)}");
+        var database = new TestDatabase($"todotest_{await TestDatabaseLock.LockNextFreeDatabase()}");
         await database.Migrate();
         return database;
     }
@@ -45,6 +43,14 @@ public sealed class TestDatabase
     {
         var options = new DbContextOptionsBuilder<TodoDbContext>().UseNpgsql(ConnectionString).Options;
         await using var dbContext = new TodoDbContext(options);
+
+        // The database was used by another branch and has a migration this code does not know, so its tables are different.
+        var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync();
+        if (appliedMigrations.Except(dbContext.Database.GetMigrations()).Any())
+        {
+            await dbContext.Database.EnsureDeletedAsync();
+        }
+
         await dbContext.Database.MigrateAsync();
     }
 }

@@ -9,7 +9,7 @@ set -euo pipefail
 
 repository="$(cd "$(dirname "$0")" && pwd)"
 stages_directory="${STAGES_DIRECTORY:-$repository/../fast-dotnet-integration-tests-stages}"
-all_stages="00-baseline 01-parallel 02-respawn 03-database-pool 04-delete 05-database-tweaks 06-dotnet-tweaks 07-minimal-api 08-shared-host"
+all_stages="00-baseline 01-parallel 02-respawn 03-database-pool 04-delete 05-database-tweaks 06-dotnet-tweaks 07-minimal-api 08-shared-host 09-database-lock"
 single_test="FullyQualifiedName=TodoApi.Tests.ItemTests.CompletedItemKnowsWhenItWasCompleted"
 
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
